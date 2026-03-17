@@ -1,0 +1,230 @@
+/* ==================== VARIABLES ==================== */
+:root {
+    --bg-primary: #fafaf9;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #f5f5f4;
+    --text-primary: #1c1917;
+    --text-secondary: #57534e;
+    --text-muted: #78716c;
+    --accent: #5f745f;
+    --accent-dark: #4b5d4b;
+    --border: #e7e5e4;
+    --success: #5f745f;
+    --warning: #d97706;
+    --danger: #dc2626;
+}
+
+/* ==================== BASE ==================== */
+* {
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.font-display {
+    font-family: 'Crimson Pro', serif;
+}
+
+/* ==================== ANIMATIONS ==================== */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.animate-scale-in {
+    animation: scaleIn 0.4s ease-out forwards;
+}
+
+.stagger-1 { animation-delay: 0.05s; opacity: 0; }
+.stagger-2 { animation-delay: 0.1s; opacity: 0; }
+.stagger-3 { animation-delay: 0.15s; opacity: 0; }
+.stagger-4 { animation-delay: 0.2s; opacity: 0; }
+.stagger-5 { animation-delay: 0.25s; opacity: 0; }
+.stagger-6 { animation-delay: 0.3s; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-in,
+    .animate-scale-in {
+        animation: none;
+        opacity: 1;
+    }
+}
+
+/* ==================== COMPONENTS ==================== */
+.nav-tab {
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.nav-tab::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: width 0.2s ease;
+}
+
+.nav-tab.active::after {
+    width: 100%;
+}
+
+.nav-tab.active {
+    color: var(--accent);
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    transition: all 0.2s ease;
+}
+
+.card:hover {
+    border-color: #d6d3d1;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.input-field {
+    border: 1px solid var(--border);
+    transition: all 0.15s ease;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(95, 116, 95, 0.1);
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: white;
+    transition: all 0.15s ease;
+}
+
+.btn-primary:hover {
+    background: var(--accent-dark);
+    transform: translateY(-1px);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* ==================== STATS ==================== */
+.stat-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent);
+}
+
+.metric-value {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==================== TABLE ==================== */
+.table-row:hover {
+    background: var(--bg-tertiary);
+}
+
+/* ==================== BADGES ==================== */
+.risk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.risk-low {
+    background: rgba(95, 116, 95, 0.1);
+    color: #4b5d4b;
+}
+
+.risk-medium {
+    background: rgba(217, 119, 6, 0.1);
+    color: #b45309;
+}
+
+.risk-high {
+    background: rgba(220, 38, 38, 0.1);
+    color: #b91c1c;
+}
+
+/* ==================== SCROLLBAR ==================== */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-tertiary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #d6d3d1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a29e;
+}
+
+/* ==================== UTILITIES ==================== */
+.thesis-content h2 {
+    scroll-margin-top: 100px;
+}
+
+.print-only {
+    display: none;
+}
+
+@media print {
+    .print-only {
+        display: block;
+    }
+    .no-print {
+        display: none;
+    }
+}
+
+.border-l-3 {
+    border-left-width: 3px;
+}

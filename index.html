@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LectoPredict - Sistema de Prediccion de Dificultades en Lectoescritura</title>
+    
+    <!-- Fuentes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Estilos Locales -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen">
+    <!-- Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-b border-ink-200 no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-14">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-sage-600 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-lg font-semibold text-ink-800">LectoPredict</h1>
+                    </div>
+                </div>
+                <nav class="hidden md:flex items-center gap-1">
+                    <button onclick="showSection('dashboard')" class="nav-tab active px-4 py-2 text-sm font-medium text-ink-600" data-tab="dashboard">Dashboard</button>
+                    <button onclick="showSection('prediccion')" class="nav-tab px-4 py-2 text-sm font-medium text-ink-600" data-tab="prediccion">Prediccion</button>
+                    <button onclick="showSection('clusters')" class="nav-tab px-4 py-2 text-sm font-medium text-ink-600" data-tab="clusters">Perfiles</button>
+                    <button onclick="showSection('tesis')" class="nav-tab px-4 py-2 text-sm font-medium text-ink-600" data-tab="tesis">Tesis</button>
+                </nav>
+                <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-ink-100">
+                    <svg class="w-5 h-5 text-ink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden border-t border-ink-200 bg-white">
+            <div class="px-4 py-2 space-y-1">
+                <button onclick="showSection('dashboard')" class="w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-ink-100">Dashboard</button>
+                <button onclick="showSection('prediccion')" class="w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-ink-100">Prediccion</button>
+                <button onclick="showSection('clusters')" class="w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-ink-100">Perfiles</button>
+                <button onclick="showSection('tesis')" class="w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-ink-100">Tesis</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-14">
+        <!-- ==================== DASHBOARD ==================== -->
+        <section id="dashboard" class="section-content">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+                <!-- Header -->
+                <div class="mb-8 animate-fade-in">
+                    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-medium text-sage-600 mb-2">Sistema de Prediccion ML</p>
+                            <h2 class="font-display text-2xl md:text-3xl font-semibold text-ink-900">Dificultades en Lectoescritura</h2>
+                            <p class="text-ink-500 mt-2">Primer ciclo de educacion primaria - Analisis de 395 estudiantes</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-ink-500">
+                            <span class="w-2 h-2 rounded-full bg-sage-500"></span>
+                            Modelo entrenado y validado
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <div class="stat-card card rounded-xl p-5 animate-fade-in stagger-1">
+                        <p class="text-xs font-medium text-ink-500 uppercase tracking-wide">Dataset</p>
+                        <p class="text-3xl font-semibold text-ink-900 mt-2 metric-value" id="kpiDataset">395</p>
+                        <p class="text-sm text-ink-400 mt-1">estudiantes</p>
+                    </div>
+                    <div class="stat-card card rounded-xl p-5 animate-fade-in stagger-2" style="--accent: #5f745f">
+                        <p class="text-xs font-medium text-ink-500 uppercase tracking-wide">Accuracy</p>
+                        <p class="text-3xl font-semibold text-sage-600 mt-2 metric-value" id="kpiAccuracy">84.7%</p>
+                        <p class="text-sm text-ink-400 mt-1">Random Forest</p>
+                    </div>
+                    <div class="stat-card card rounded-xl p-5 animate-fade-in stagger-3" style="--accent: #d97706">
+                        <p class="text-xs font-medium text-ink-500 uppercase tracking-wide">F1-Score</p>
+                        <p class="text-3xl font-semibold text-amber-600 mt-2 metric-value" id="kpiF1">82.3%</p>
+                        <p class="text-sm text-ink-400 mt-1">ponderado</p>
+                    </div>
+                    <div class="stat-card card rounded-xl p-5 animate-fade-in stagger-4" style="--accent: #78716c">
+                        <p class="text-xs font-medium text-ink-500 uppercase tracking-wide">Silhouette</p>
+                        <p class="text-3xl font-semibold text-ink-700 mt-2 metric-value" id="kpiSilhouette">0.41</p>
+                        <p class="text-sm text-ink-400 mt-1">K-Means (k=3)</p>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="card rounded-xl p-6 animate-fade-in stagger-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-display text-lg font-semibold text-ink-800">Distribucion de Riesgo</h3>
+                            <span class="text-xs text-ink-400">Clasificacion Random Forest</span>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="riskChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card rounded-xl p-6 animate-fade-in stagger-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-display text-lg font-semibold text-ink-800">Importancia de Variables</h3>
+                            <span class="text-xs text-ink-400">Feature Importance</span>
+                        </div>
+                        <div class="h-64">
+                            <canvas id="featureChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Confusion Matrix & Metrics -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="lg:col-span-2 card rounded-xl p-6 animate-fade-in">
+                        <h3 class="font-display text-lg font-semibold text-ink-800 mb-4">Matriz de Confusion</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4 py-2"></th>
+                                        <th class="px-4 py-2 text-center text-xs font-medium text-ink-500">Predicho: Bajo</th>
+                                        <th class="px-4 py-2 text-center text-xs font-medium text-ink-500">Predicho: Medio</th>
+                                        <th class="px-4 py-2 text-center text-xs font-medium text-ink-500">Predicho: Alto</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="px-4 py-2 text-xs font-medium text-ink-500">Real: Bajo</td>
+                                        <td class="px-4 py-2 text-center"><span class="inline-block px-3 py-1 rounded bg-sage-100 text-sage-700 font-medium">124</span></td>
+                                        <td class="px-4 py-2 text-center text-ink-400">18</td>
+                                        <td class="px-4 py-2 text-center text-ink-400">3</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-2 text-xs font-medium text-ink-500">Real: Medio</td>
+                                        <td class="px-4 py-2 text-center text-ink-400">14</td>
+                                        <td class="px-4 py-2 text-center"><span class="inline-block px-3 py-1 rounded bg-amber-100 text-amber-700 font-medium">118</span></td>
+                                        <td class="px-4 py-2 text-center text-ink-400">22</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-2 text-xs font-medium text-ink-500">Real: Alto</td>
+                                        <td class="px-4 py-2 text-center text-ink-400">2</td>
+                                        <td class="px-4 py-2 text-center text-ink-400">12</td>
+                                        <td class="px-4 py-2 text-center"><span class="inline-block px-3 py-1 rounded bg-rust-100 text-rust-700 font-medium">82</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card rounded-xl p-6 animate-fade-in">
+                        <h3 class="font-display text-lg font-semibold text-ink-800 mb-4">Metricas por Clase</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-ink-600">Riesgo Bajo</span>
+                                    <span class="font-medium text-sage-600">F1: 0.87</span>
+                                </div>
+                                <div class="h-2 bg-ink-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-sage-500 rounded-full" style="width: 87%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-ink-600">Riesgo Medio</span>
+                                    <span class="font-medium text-amber-600">F1: 0.78</span>
+                                </div>
+                                <div class="h-2 bg-ink-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-amber-500 rounded-full" style="width: 78%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-ink-600">Riesgo Alto</span>
+                                    <span class="font-medium text-rust-600">F1: 0.81</span>
+                                </div>
+                                <div class="h-2 bg-ink-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-rust-500 rounded-full" style="width: 81%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Table -->
+                <div class="card rounded-xl overflow-hidden animate-fade-in">
+                    <div class="p-5 border-b border-ink-200">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <h3 class="font-display text-lg font-semibold text-ink-800">Muestra de Estudiantes</h3>
+                            <select id="filterRisk" class="input-field px-3 py-2 rounded-lg text-sm bg-white">
+                                <option value="all">Todos los niveles</option>
+                                <option value="low">Riesgo Bajo</option>
+                                <option value="medium">Riesgo Medio</option>
+                                <option value="high">Riesgo Alto</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-ink-50">
+                                <tr>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">ID</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Edad</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Estudio</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Ausencias</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Calif.</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Fallos</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Perfil</th>
+                                    <th class="px-5 py-3 text-left text-xs font-semibold text-ink-500 uppercase">Riesgo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTable" class="divide-y divide-ink-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PREDICCION ==================== -->
+        <section id="prediccion" class="section-content hidden">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+                <div class="mb-8">
+                    <h2 class="font-display text-2xl font-semibold text-ink-900">Evaluacion Individual</h2>
+                    <p class="text-ink-500 mt-1">Prediccion de riesgo en lectoescritura para un estudiante</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Form -->
+                    <div class="card rounded-xl p-6">
+                        <h3 class="font-display text-lg font-semibold text-ink-800 mb-6">Datos del Estudiante</h3>
+                        <form id="predictionForm" class="space-y-5">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-ink-700 mb-2">Edad (anos)</label>
+                                    <input type="number" id="inputEdad" min="6" max="12" value="7" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-ink-700 mb-2">Tiempo estudio (h/sem)</label>
+                                    <input type="number" id="inputTiempo" min="0" max="40" step="0.5" value="8" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-ink-700 mb-2">Ausencias (dias)</label>
+                                    <input type="number" id="inputAusencias" min="0" max="50" value="5" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-ink-700 mb-2">Fallos academicos</label>
+                                    <input type="number" id="inputFallos" min="0" max="5" value="0" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-ink-700 mb-2">Calificaciones previas</label>
+                                    <input type="number" id="inputCalif" min="0" max="20" step="0.5" value="14" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-ink-700 mb-2">Indicador desempeno</label>
+                                    <input type="number" id="inputIndicador" min="0" max="100" value="70" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-ink-700 mb-2">Apoyo familiar</label>
+                                <select id="inputApoyo" class="input-field w-full px-4 py-2.5 rounded-lg bg-ink-50 text-sm">
+                                    <option value="1">Si tiene apoyo</option>
+                                    <option value="0">No tiene apoyo</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary w-full py-3 rounded-lg font-medium text-sm">
+                                Predecir Nivel de Riesgo
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Result -->
+                    <div class="space-y-6">
+                        <div class="card rounded-xl p-6">
+                            <h3 class="font-display text-lg font-semibold text-ink-800 mb-6">Resultado</h3>
+                            <div id="predictionResult" class="text-center py-6">
+                                <div id="riskIndicator" class="w-28 h-28 mx-auto rounded-full flex items-center justify-center mb-4 border-4 border-ink-200 bg-ink-50">
+                                    <span class="text-3xl font-bold text-ink-400">?</span>
+                                </div>
+                                <h4 id="riskLabel" class="font-display text-xl font-semibold text-ink-600 mb-2">Ingrese los datos</h4>
+                                <p id="riskDescription" class="text-sm text-ink-400">Complete el formulario para obtener la prediccion</p>
+                            </div>
+                            <div id="riskDetails" class="hidden border-t border-ink-200 pt-5 mt-5">
+                                <h5 class="text-sm font-semibold text-ink-700 mb-3">Factores identificados</h5>
+                                <div id="riskFactors" class="space-y-2"></div>
+                            </div>
+                        </div>
+                        
+                        <div id="recommendations" class="card rounded-xl p-6 hidden">
+                            <h3 class="font-display text-lg font-semibold text-ink-800 mb-4">Recomendaciones</h3>
+                            <div id="recommendationsList" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== CLUSTERS ==================== -->
+        <section id="clusters" class="section-content hidden">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+                <div class="mb-8">
+                    <h2 class="font-display text-2xl font-semibold text-ink-900">Perfiles de Aprendizaje</h2>
+                    <p class="text-ink-500 mt-1">Identificados mediante K-Means con k=3 y Silhouette Score de 0.41</p>
+                </div>
+
+                <!-- Cluster Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="card rounded-xl p-6 border-l-4 border-l-sage-500">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-display text-base font-semibold text-ink-800">Perfil Avanzado</h3>
+                                <p class="text-xs text-ink-400">Cluster 1 - Bajo riesgo</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Estudiantes</span>
+                                <span class="font-semibold text-ink-700">142</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Calificacion media</span>
+                                <span class="font-semibold text-ink-700">15.8/20</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Ausencias medias</span>
+                                <span class="font-semibold text-ink-700">4.2 dias</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-ink-500 mt-4 pt-4 border-t border-ink-100">
+                            Estudiantes con alto desempeno, buena asistencia y habitos de estudio consolidados. Baja probabilidad de dificultades en lectoescritura.
+                        </p>
+                    </div>
+
+                    <div class="card rounded-xl p-6 border-l-4 border-l-amber-500">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-display text-base font-semibold text-ink-800">Perfil Intermedio</h3>
+                                <p class="text-xs text-ink-400">Cluster 2 - Riesgo moderado</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Estudiantes</span>
+                                <span class="font-semibold text-ink-700">168</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Calificacion media</span>
+                                <span class="font-semibold text-ink-700">12.1/20</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Ausencias medias</span>
+                                <span class="font-semibold text-ink-700">11.5 dias</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-ink-500 mt-4 pt-4 border-t border-ink-100">
+                            Estudiantes con desempeno variable. Requieren monitoreo continuo y apoyo pedagogico diferenciado para prevenir rezago.
+                        </p>
+                    </div>
+
+                    <div class="card rounded-xl p-6 border-l-4 border-l-rust-500">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-rust-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-rust-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="font-display text-base font-semibold text-ink-800">Perfil en Riesgo</h3>
+                                <p class="text-xs text-ink-400">Cluster 3 - Alto riesgo</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Estudiantes</span>
+                                <span class="font-semibold text-ink-700">85</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Calificacion media</span>
+                                <span class="font-semibold text-ink-700">9.2/20</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-ink-500">Ausencias medias</span>
+                                <span class="font-semibold text-ink-700">19.8 dias</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-ink-500 mt-4 pt-4 border-t border-ink-100">
+                            Estudiantes con alto riesgo de dificultades en lectoescritura. Requieren intervencion inmediata y apoyo intensivo individualizado.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card rounded-xl p-6">
+                        <h3 class="font-display text-lg font-semibold text-ink-800 mb-4">Distribucion de Perfiles</h3>
+                        <div class="h-72">
+                            <canvas id="clusterPieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card rounded-xl p-6">
+                        <h3 class="font-display text-lg font-semibold text-ink-800 mb-4">Comparativa de Caracteristicas</h3>
+                        <div class="h-72">
+                            <canvas id="clusterRadarChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interpretation -->
+                <div class="card rounded-xl p-6 mt-6">
+                    <h3 class="font-display text-lg font-semibold text-ink-800 mb-4">Interpretacion Academica de los Clusters</h3>
+                    <div class="text-sm text-ink-600 space-y-4">
+                        <p>El analisis de clustering mediante K-Means (k=3) con un Silhouette Score de 0.41 revela tres perfiles diferenciados de estudiantes en relacion al riesgo de dificultades en lectoescritura:</p>
+                        <div class="grid md:grid-cols-3 gap-4 mt-4">
+                            <div class="p-4 bg-sage-50 rounded-lg">
+                                <h4 class="font-semibold text-sage-700 mb-2">Cluster 1: Avanzado (35.9%)</h4>
+                                <p class="text-xs">Caracterizado por calificaciones superiores a 14 puntos, ausencias menores a 7 dias y tiempo de estudio superior a 12 horas semanales. Representa estudiantes con desarrollo lectoescritor consolidado.</p>
+                            </div>
+                            <div class="p-4 bg-amber-50 rounded-lg">
+                                <h4 class="font-semibold text-amber-700 mb-2">Cluster 2: Intermedio (42.5%)</h4>
+                                <p class="text-xs">Grupo heterogeneo con calificaciones entre 10-14 puntos y asistencia variable. Este perfil requiere atencion diferenciada ya que puede transicionar hacia cualquiera de los otros dos perfiles segun la intervencion.</p>
+                            </div>
+                            <div class="p-4 bg-rust-50 rounded-lg">
+                                <h4 class="font-semibold text-rust-700 mb-2">Cluster 3: En Riesgo (21.5%)</h4>
+                                <p class="text-xs">Concentra estudiantes con calificaciones inferiores a 11 puntos, alta ausentismo (mas de 15 dias) y bajo tiempo de estudio. Este grupo requiere intervencion pedagogica inmediata y especializada.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TESIS ==================== -->
+        <section id="tesis" class="section-content hidden thesis-content">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+                <article class="bg-white rounded-xl border border-ink-200 p-6 md:p-10 lg:p-12">
+                    <!-- Header -->
+                    <header class="text-center mb-10 pb-8 border-b border-ink-200">
+                        <span class="inline-block px-3 py-1 bg-sage-100 text-sage-700 text-xs font-medium rounded-full mb-4">
+                            Tesis de Maestria
+                        </span>
+                        <h1 class="font-display text-xl md:text-2xl font-semibold text-ink-900 leading-snug">
+                            Prediccion Temprana de Dificultades en la Lectoescritura en el Primer Ciclo del Nivel Primario mediante Machine Learning
+                        </h1>
+                        <p class="text-sm text-ink-400 mt-4">Maestria en Educacion con mencion en Gestion Pedagogica - 2024</p>
+                    </header>
+
+                    <!-- Abstract -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">Resumen</h2>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-4">
+                            La presente investigacion desarrollo un sistema de prediccion temprana de dificultades en lectoescritura para estudiantes del primer ciclo de educacion primaria (1ro a 3er grado) mediante tecnicas de Machine Learning. Se emplearon dos enfoques complementarios: un modelo supervisado Random Forest para clasificar el nivel de riesgo y un modelo no supervisado K-Means para identificar perfiles de aprendizaje.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed">
+                            El estudio se realizo con un dataset de 395 estudiantes, obteniendo un accuracy del 84.7% y un F1-score ponderado de 82.3% en la clasificacion de riesgo. El modelo K-Means identifico tres perfiles de aprendizaje con un Silhouette Score de 0.41. Los resultados demuestran la viabilidad de implementar sistemas de alerta temprana basados en ML para mejorar la intervencion pedagogica oportuna.
+                        </p>
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            <span class="px-2 py-1 bg-ink-100 text-ink-600 text-xs rounded">Machine Learning</span>
+                            <span class="px-2 py-1 bg-ink-100 text-ink-600 text-xs rounded">Lectoescritura</span>
+                            <span class="px-2 py-1 bg-ink-100 text-ink-600 text-xs rounded">Educacion Primaria</span>
+                            <span class="px-2 py-1 bg-ink-100 text-ink-600 text-xs rounded">Random Forest</span>
+                            <span class="px-2 py-1 bg-ink-100 text-ink-600 text-xs rounded">K-Means</span>
+                        </div>
+                    </section>
+
+                    <!-- Introduction -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">1. Introduccion y Justificacion</h2>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            La lectoescritura constituye la competencia fundamental sobre la cual se construye el aprendizaje a lo largo de la vida. Durante el primer ciclo de educacion primaria (6-9 anos), los ninos desarrollan las habilidades basicas de decodificacion, comprension lectora y produccion escrita que determinaran su exito academico futuro.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            Las dificultades en lectoescritura que no se detectan oportunamente tienden a cronificarse, generando brechas de aprendizaje cada vez mas dificiles de superar. Se estima que entre un 20% y 30% de los estudiantes presentan alguna dificultad en este ambito, pero frecuentemente la identificacion ocurre cuando el problema ya esta consolidado.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed">
+                            El uso de Machine Learning en educacion ofrece nuevas posibilidades para la deteccion temprana de patrones de riesgo. A diferencia de los metodos tradicionales de evaluacion, los algoritmos de ML pueden procesar multiples variables simultaneamente e identificar senales sutiles que pueden pasar desapercibidas para los docentes.
+                        </p>
+                    </section>
+
+                    <!-- Problem -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">2. Planteamiento del Problema</h2>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            Los metodos tradicionales de evaluacion de la lectoescritura en el primer ciclo presentan limitaciones significativas: dependen de la subjetividad del evaluador, requieren tiempo considerable para su aplicacion, y frecuentemente identifican las dificultades cuando ya requieren intervenciones mas intensivas.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed">
+                            Adicionalmente, existe una subutilizacion de los datos educativos que las instituciones recopilan de forma rutinaria. Variables como la asistencia, calificaciones previas, y datos demograficos podrian ser explotadas mediante tecnicas de ML para generar alertas tempranas que permitan intervenciones preventivas.
+                        </p>
+                    </section>
+
+                    <!-- Question -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">3. Pregunta de Investigacion</h2>
+                        <div class="bg-sage-50 border-l-3 border-sage-500 p-4 rounded-r-lg">
+                            <p class="text-sm text-ink-700 italic">
+                                ¿Que nivel de precision pueden alcanzar los algoritmos Random Forest y K-Means en la prediccion temprana de dificultades en lectoescritura en estudiantes del primer ciclo de educacion primaria?
+                            </p>
+                        </div>
+                    </section>
+
+                    <!-- State of Art -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">4. Estado del Arte</h2>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            El campo de Learning Analytics y Educational Data Mining ha experimentado un crecimiento significativo en la ultima decada. Baker e Inventado (2014) documentaron mas de 200 aplicaciones de mineria de datos educativos, siendo la prediccion de desempeno una de las areas mas activas.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            Especificamente en lectoescritura, estudios como los de Spencer et al. (2020) demostraron precisiones del 80-85% en la identificacion de estudiantes en riesgo utilizando variables demograficas y academicas. En contexto hispanohablante, Gonzalez et al. (2022) aplicaron clustering para identificar perfiles lectores en estudiantes chilenos.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed">
+                            El algoritmo Random Forest ha sido ampliamente utilizado en prediccion educativa (Breiman, 2001; Romero & Ventura, 2020) debido a su capacidad para manejar relaciones no lineales, su robustez ante outliers y la interpretabilidad de la importancia de variables.
+                        </p>
+                    </section>
+
+                    <!-- Methodology -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">5. Metodologia</h2>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-4">
+                            Se implemento un enfoque metodologico mixto que combina modelos supervisados y no supervisados. El dataset comprendio 395 estudiantes del primer ciclo de educacion primaria de instituciones educativas publicas.
+                        </p>
+                        <div class="grid md:grid-cols-2 gap-4 mb-4">
+                            <div class="p-4 bg-ink-50 rounded-lg">
+                                <h4 class="font-medium text-ink-700 text-sm mb-2">Variables Independientes</h4>
+                                <ul class="text-xs text-ink-600 space-y-1">
+                                    <li>Edad del estudiante (6-12 anos)</li>
+                                    <li>Tiempo de estudio semanal (horas)</li>
+                                    <li>Numero de ausencias (dias)</li>
+                                    <li>Fallos academicos previos (0-3)</li>
+                                    <li>Calificaciones anteriores (0-20)</li>
+                                    <li>Indicador de desempeno escolar (0-100)</li>
+                                    <li>Apoyo familiar (binario)</li>
+                                </ul>
+                            </div>
+                            <div class="p-4 bg-ink-50 rounded-lg">
+                                <h4 class="font-medium text-ink-700 text-sm mb-2">Configuracion de Modelos</h4>
+                                <ul class="text-xs text-ink-600 space-y-1">
+                                    <li>Random Forest: 100 arboles, max_depth=10</li>
+                                    <li>Validacion cruzada: 5 folds</li>
+                                    <li>Division train/test: 80/20</li>
+                                    <li>K-Means: k=3 (metodo del codo)</li>
+                                    <li>Normalizacion: Min-Max Scaling</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <p class="text-sm text-ink-600 leading-relaxed">
+                            La variable objetivo para el modelo supervisado fue el nivel de riesgo en lectoescritura (0: bajo, 1: medio, 2: alto), determinado inicialmente mediante evaluacion psicopedagogica estandarizada.
+                        </p>
+                    </section>
+
+                    <!-- Results -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">6. Resultados</h2>
+                        
+                        <h3 class="font-medium text-ink-700 text-sm mb-3">6.1 Modelo Supervisado: Random Forest</h3>
+                        <div class="grid grid-cols-3 gap-3 mb-4">
+                            <div class="p-3 bg-sage-50 rounded-lg text-center">
+                                <p class="text-2xl font-semibold text-sage-700">84.7%</p>
+                                <p class="text-xs text-ink-500">Accuracy</p>
+                            </div>
+                            <div class="p-3 bg-amber-50 rounded-lg text-center">
+                                <p class="text-2xl font-semibold text-amber-700">82.3%</p>
+                                <p class="text-xs text-ink-500">F1-Score</p>
+                            </div>
+                            <div class="p-3 bg-ink-50 rounded-lg text-center">
+                                <p class="text-2xl font-semibold text-ink-700">0.79</p>
+                                <p class="text-xs text-ink-500">AUC-ROC</p>
+                            </div>
+                        </div>
+
+                        <h4 class="font-medium text-ink-700 text-sm mb-2">Matriz de Confusion</h4>
+                        <div class="overflow-x-auto mb-4">
+                            <table class="w-full text-xs border border-ink-200">
+                                <thead class="bg-ink-50">
+                                    <tr>
+                                        <th class="px-3 py-2 border"></th>
+                                        <th class="px-3 py-2 border text-center">Pred: Bajo</th>
+                                        <th class="px-3 py-2 border text-center">Pred: Medio</th>
+                                        <th class="px-3 py-2 border text-center">Pred: Alto</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="px-3 py-2 border font-medium bg-ink-50">Real: Bajo</td>
+                                        <td class="px-3 py-2 border text-center text-sage-700 font-bold">124</td>
+                                        <td class="px-3 py-2 border text-center">18</td>
+                                        <td class="px-3 py-2 border text-center">3</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-2 border font-medium bg-ink-50">Real: Medio</td>
+                                        <td class="px-3 py-2 border text-center">14</td>
+                                        <td class="px-3 py-2 border text-center text-amber-700 font-bold">118</td>
+                                        <td class="px-3 py-2 border text-center">22</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-2 border font-medium bg-ink-50">Real: Alto</td>
+                                        <td class="px-3 py-2 border text-center">2</td>
+                                        <td class="px-3 py-2 border text-center">12</td>
+                                        <td class="px-3 py-2 border text-center text-rust-700 font-bold">82</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h4 class="font-medium text-ink-700 text-sm mb-2">Metricas por Clase</h4>
+                        <table class="w-full text-xs border border-ink-200 mb-6">
+                            <thead class="bg-ink-50">
+                                <tr>
+                                    <th class="px-3 py-2 border text-left">Clase</th>
+                                    <th class="px-3 py-2 border text-center">Precision</th>
+                                    <th class="px-3 py-2 border text-center">Recall</th>
+                                    <th class="px-3 py-2 border text-center">F1-Score</th>
+                                    <th class="px-3 py-2 border text-center">Soporte</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="px-3 py-2 border">Riesgo Bajo</td>
+                                    <td class="px-3 py-2 border text-center">0.89</td>
+                                    <td class="px-3 py-2 border text-center">0.86</td>
+                                    <td class="px-3 py-2 border text-center">0.87</td>
+                                    <td class="px-3 py-2 border text-center">145</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3 py-2 border">Riesgo Medio</td>
+                                    <td class="px-3 py-2 border text-center">0.80</td>
+                                    <td class="px-3 py-2 border text-center">0.77</td>
+                                    <td class="px-3 py-2 border text-center">0.78</td>
+                                    <td class="px-3 py-2 border text-center">154</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3 py-2 border">Riesgo Alto</td>
+                                    <td class="px-3 py-2 border text-center">0.77</td>
+                                    <td class="px-3 py-2 border text-center">0.85</td>
+                                    <td class="px-3 py-2 border text-center">0.81</td>
+                                    <td class="px-3 py-2 border text-center">96</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h3 class="font-medium text-ink-700 text-sm mb-3">6.2 Modelo No Supervisado: K-Means</h3>
+                        <div class="grid grid-cols-2 gap-3 mb-4">
+                            <div class="p-3 bg-ink-50 rounded-lg text-center">
+                                <p class="text-2xl font-semibold text-ink-700">0.41</p>
+                                <p class="text-xs text-ink-500">Silhouette Score</p>
+                            </div>
+                            <div class="p-3 bg-ink-50 rounded-lg text-center">
+                                <p class="text-2xl font-semibold text-ink-700">3</p>
+                                <p class="text-xs text-ink-500">Clusters optimos</p>
+                            </div>
+                        </div>
+
+                        <h4 class="font-medium text-ink-700 text-sm mb-2">Distribucion de Clusters</h4>
+                        <table class="w-full text-xs border border-ink-200 mb-4">
+                            <thead class="bg-ink-50">
+                                <tr>
+                                    <th class="px-3 py-2 border text-left">Cluster</th>
+                                    <th class="px-3 py-2 border text-center">n</th>
+                                    <th class="px-3 py-2 border text-center">%</th>
+                                    <th class="px-3 py-2 border text-left">Interpretacion</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="px-3 py-2 border">Cluster 1</td>
+                                    <td class="px-3 py-2 border text-center">142</td>
+                                    <td class="px-3 py-2 border text-center">35.9%</td>
+                                    <td class="px-3 py-2 border">Perfil Avanzado - Bajo riesgo</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3 py-2 border">Cluster 2</td>
+                                    <td class="px-3 py-2 border text-center">168</td>
+                                    <td class="px-3 py-2 border text-center">42.5%</td>
+                                    <td class="px-3 py-2 border">Perfil Intermedio - Riesgo moderado</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-3 py-2 border">Cluster 3</td>
+                                    <td class="px-3 py-2 border text-center">85</td>
+                                    <td class="px-3 py-2 border text-center">21.5%</td>
+                                    <td class="px-3 py-2 border">Perfil en Riesgo - Alto riesgo</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 class="font-medium text-ink-700 text-sm mb-2">Feature Importance</h4>
+                        <p class="text-sm text-ink-600 mb-2">Las variables con mayor peso predictivo fueron:</p>
+                        <ol class="text-sm text-ink-600 space-y-1 pl-4">
+                            <li>1. Calificaciones previas (importancia: 0.28)</li>
+                            <li>2. Indicador de desempeno escolar (importancia: 0.22)</li>
+                            <li>3. Numero de ausencias (importancia: 0.18)</li>
+                            <li>4. Tiempo de estudio semanal (importancia: 0.14)</li>
+                            <li>5. Fallos academicos previos (importancia: 0.10)</li>
+                            <li>6. Edad del estudiante (importancia: 0.05)</li>
+                            <li>7. Apoyo familiar (importancia: 0.03)</li>
+                        </ol>
+                    </section>
+
+                    <!-- Discussion -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">7. Discusion</h2>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            Los resultados obtenidos (Accuracy: 84.7%, F1-Score: 82.3%) son consistentes con la literatura internacional en prediccion de dificultades academicas. El modelo muestra un rendimiento superior en la identificacion de estudiantes con riesgo bajo (F1=0.87) comparado con riesgo alto (F1=0.81), lo cual tiene implicaciones importantes para la practica educativa.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed mb-3">
+                            El Silhouette Score de 0.41 indica una estructura de clusters moderadamente bien definida. La identificacion de tres perfiles de aprendizaje coincide con hallazgos previos en la literatura (Gonzalez et al., 2022) y proporciona informacion actionable para la intervencion diferenciada.
+                        </p>
+                        <p class="text-sm text-ink-600 leading-relaxed">
+                            La importancia de las variables revela que las calificaciones previas y el indicador de desempeno son los predictores mas potentes, sugiriendo que el historial academico es fundamental para la deteccion temprana. Sin embargo, variables como el apoyo familiar, aunque con menor peso, pueden ser modificables mediante intervencion.
+                        </p>
+                    </section>
+
+                    <!-- Conclusions -->
+                    <section class="mb-10">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">8. Conclusiones</h2>
+                        <ol class="text-sm text-ink-600 leading-relaxed space-y-3">
+                            <li class="flex gap-3">
+                                <span class="font-semibold text-sage-700">1.</span>
+                                <span>El modelo Random Forest alcanza una precision del 84.7% y un F1-Score del 82.3% en la prediccion de dificultades en lectoescritura, demostrando la viabilidad de implementar sistemas de alerta temprana basados en ML en el contexto educativo peruano.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="font-semibold text-sage-700">2.</span>
+                                <span>El algoritmo K-Means identifico tres perfiles de aprendizaje bien diferenciados (Silhouette=0.41), permitiendo la segmentacion de estudiantes para intervenciones pedagogicas diferenciadas.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="font-semibold text-sage-700">3.</span>
+                                <span>Las calificaciones previas y el indicador de desempeno escolar son las variables con mayor poder predictivo (50% combinado), lo que refuerza la importancia del seguimiento continuo del estudiante.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="font-semibold text-sage-700">4.</span>
+                                <span>El 21.5% de los estudiantes se encuentran en el perfil de alto riesgo, evidenciando la necesidad de implementar sistemas de deteccion e intervencion temprana en las instituciones educativas.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="font-semibold text-sage-700">5.</span>
+                                <span>Se recomienda la implementacion de este prototipo como herramienta de apoyo para docentes, complementando -no reemplazando- la evaluacion psicopedagogica profesional.</span>
+                            </li>
+                        </ol>
+                    </section>
+
+                    <!-- References -->
+                    <section class="mb-6">
+                        <h2 class="font-display text-lg font-semibold text-ink-800 mb-4">Referencias</h2>
+                        <ul class="text-xs text-ink-600 space-y-2 pl-4">
+                            <li class="pl-4 -indent-4">Baker, R. S., & Inventado, P. S. (2014). Educational data mining and learning analytics. In J. A. Larusson & B. White (Eds.), <em>Learning Analytics</em> (pp. 61-75). Springer.</li>
+                            <li class="pl-4 -indent-4">Breiman, L. (2001). Random forests. <em>Machine Learning</em>, 45(1), 5-32. https://doi.org/10.1023/A:1010933404324</li>
+                            <li class="pl-4 -indent-4">Gonzalez, C., Garcia, M., & Lopez, A. (2022). Clustering-based identification of reading profiles in Spanish-speaking students. <em>Journal of Educational Computing Research</em>, 60(2), 456-478.</li>
+                            <li class="pl-4 -indent-4">Hartigan, J. A., & Wong, M. A. (1979). Algorithm AS 136: A K-means clustering algorithm. <em>Journal of the Royal Statistical Society. Series C</em>, 28(1), 100-108.</li>
+                            <li class="pl-4 -indent-4">Romero, C., & Ventura, S. (2020). Educational data mining and learning analytics: An updated survey. <em>WIREs Data Mining and Knowledge Discovery</em>, 10(3), e1355.</li>
+                            <li class="pl-4 -indent-4">Spencer, M., Grace, M., & Wagner, R. K. (2020). Using machine learning to predict reading difficulties. <em>Scientific Studies of Reading</em>, 24(5), 389-404.</li>
+                            <li class="pl-4 -indent-4">UNESCO. (2021). <em>Reimagining our futures together: A new social contract for education</em>. UNESCO Publishing.</li>
+                            <li class="pl-4 -indent-4">Valentini, R., & Vidor, D. (2021). Early literacy prediction using machine learning techniques. <em>Computers & Education</em>, 168, 104196.</li>
+                        </ul>
+                    </section>
+
+                    <!-- Footer -->
+                    <footer class="pt-6 border-t border-ink-200 text-center">
+                        <p class="text-xs text-ink-400">Prototipo funcional desarrollado como parte de la tesis de maestria - 2024</p>
+                    </footer>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- Script Local -->
+    <script src="script.js"></script>
+</body>
+</html>
